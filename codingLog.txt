@@ -1936,3 +1936,228 @@ Get-ScheduledTask -TaskName "MySauna_PatrolTickets"
 - git commit -m 'chore: サイトマップXMLを最新化' && git push origin main
 - git checkout develop && git merge main && git push origin develop
 - git checkout review && git merge main && git push origin review
+
+-----------------------------------------
+■ アップデート: 定期巡回スクリプトの全Issue取得ページネーション修正および自動処理実行 (2026年9月28日)
+   作成者: shinji_ikeda
+-----------------------------------------
+■ 変更・追加されたファイル
+- G:\共有ドライブ\ollakunnossaDrive\GoogleAntiGravity\scripts\patrolTickets.ps1 (修正)
+
+■ 詳細内容
+- 8:00の定期実行時に全Open Issue（44件）のうちデフォルト30件しか取得されておらず、No.35以前のチケットが巡回対象外となっていた不具合を特定。
+- patrolTickets.ps1 にGitHub APIのページネーションループ（100件/ページ）を実装し、全件確実に巡回できるよう修正。
+- 修正後のスクリプトを実行し、Issue #34, #35 の「画像確認OK」を検知してステータスを「50.最終チェック」へ自動移行＆返信投稿完了。
+- Issue #29（画像修正指示）、Issue #36（サウナ傘URL記載指示）のコメントを正常検知。
+
+■ 実行・検証コマンド
+`
+powershell -ExecutionPolicy Bypass -File "G:\共有ドライブ\ollakunnossaDrive\GoogleAntiGravity\scripts\patrolTickets.ps1"
+`
+
+-----------------------------------------
+■ アップデート: Windowsタスクスケジューラの手動即時実行および本番公開自動完了 (2026年9月28日)
+   作成者: shinji_ikeda
+-----------------------------------------
+■ 変更・追加されたファイル
+- G:\共有ドライブ\ollakunnossaDrive\GoogleAntiGravity\logs\patrolTickets.log (実行ログ追記)
+
+■ 詳細内容
+- Start-ScheduledTask によりタスク「MySauna_PatrolTickets」を手動即時実行。
+- STEP 1にて「50.最終チェック」のIssue #34（DIY自作リスク）およびIssue #35（サウナ傘効果検証）の承認コメントを検知。
+- developおよびmainへのGitマージ＆本番push、sitemap.xml最新化、GitHub Projects #2 / Issues / タスクリスト.mdを「公開済み」へ同期しIssueクローズ完了。
+- タスクスケジューラ経由でのバッチ正常動作を完全確認。
+
+■ 実行・検証コマンド
+`
+Start-ScheduledTask -TaskName "MySauna_PatrolTickets"
+Get-ScheduledTask -TaskName "MySauna_PatrolTickets" | Get-ScheduledTaskInfo
+`
+
+-----------------------------------------
+■ アップデート: Windowsタスクスケジューラ削除およびAntiGravity定期自律巡回ジョブの再登録 (2026年9月28日)
+   作成者: shinji_ikeda
+-----------------------------------------
+■ 変更・追加されたファイル
+- なし（スケジュール設定の移行）
+
+■ 詳細内容
+- Windowsタスクスケジューラ（MySauna_PatrolTickets）を削除。
+- AntiGravityのschedule機能により、自律修正対応を含む定期巡回ジョブ（毎日4時/8時/14時/20時）を登録（task-224）。
+- コメント内容（承認OKおよび修正指示）に応じた自動対応フロー（画像再生成、記事本文編集、Git反映、ステータス更新）を定義。
+- ユーザー指示に従い、自動実行動作検証のため次回スケジュール（本日20:00）発火まで手動修正は行わず待機。
+
+■ 実行・検証コマンド
+`
+Unregister-ScheduledTask -TaskName "MySauna_PatrolTickets" -Confirm:False
+`
+
+-----------------------------------------
+■ アップデート: 20:00定期自動ジョブによる指示コメント検知および全件修正・反映完了 (2026年9月28日)
+   作成者: shinji_ikeda
+-----------------------------------------
+■ 変更・追加されたファイル
+- public/images/articles/delivery-route-checklist.jpg (木製ドアへ差し替え)
+- src/pages/articles/portable-steam-sauna-review.astro (見出し連番1の不具合修正)
+- src/pages/articles/mist-sauna-vs-dry-sauna.astro (具体例引用・公式URL追記、連番整理)
+- src/pages/articles/sauna-rental-subscription.astro (サウナレンタル具体例・公式URL追記、連番整理)
+
+■ 詳細内容
+- 20:00のAntiGravity定期自律ジョブが発火。
+- 全Open Issueを走査し、保留中だった4件の指示コメントを検知して自律修正を実施。
+  1. Issue #29: サウナのドアをガラスから重厚な木製ドアに変更したアイキャッチ画像を再生成・差し替え。
+  2. Issue #38: 「熱波 スタンダートが〜」後の小見出しの数字が全て1になっていたol/liタグをh4（1〜5連番）に修正。
+  3. Issue #37: 東京ガスMiSTY、リンナイ、ノーリツ等の具体例引用と公式リンクを追加、連番見出しを修正。
+  4. Issue #36: SAUNA CLOUD、IESAUNA、おうちDEサウナ等の代表的レンタル具体例と公式URLを追加、連番見出しを修正。
+- Astroビルド検証（54ページ全件OK）を経て review ブランチへコミット・push完了。各Issueへ修正完了案内コメントを投稿。
+
+■ 実行・検証コマンド
+`
+npm run build
+git push origin review
+`
+
+-----------------------------------------
+■ アップデート: チケット巡回・自律修正＆公開スキル (ticket-patrol-auto-resolver) の新規作成 (2026年9月29日)
+   作成者: shinji_ikeda
+-----------------------------------------
+■ 変更・追加されたファイル
+- G:\共有ドライブ\ollakunnossaDrive\GoogleAntiGravity\.agents\skills\ticket-patrol-auto-resolver\SKILL.md (新規作成)
+- G:\共有ドライブ\ollakunnossaDrive\GoogleAntiGravity\scripts\scanPendingTickets.py (新規作成)
+
+■ 詳細内容
+- GitHub Projects #2 / Issues のオープンチケット定期巡回、コメント自動解析（承認OK/修正指示）、自律修正（画像生成・ファイル編集・URL追記等）、ステータス前進および本番自動公開を一貫して行う専用スキルを体系化。
+- 高速走査用スクリプト scanPendingTickets.py を実装。テスト実行により Issue #29 にて運営者様からの「画像確認OKです」コメントが投稿されたことを正常検知。
+- PC再起動時の復帰手順や即時手動実行手順を標準化。
+
+■ 実行・検証コマンド
+`
+python "G:\共有ドライブ\ollakunnossaDrive\GoogleAntiGravity\scripts\scanPendingTickets.py"
+`
+
+-----------------------------------------
+■ アップデート: 4:00定期自動ジョブ発火（Issue #29の50.最終チェック移行および公開スクリプトの画像確認除外改修） (2026年9月29日)
+   作成者: shinji_ikeda
+-----------------------------------------
+■ 変更・追加されたファイル
+- G:\共有ドライブ\ollakunnossaDrive\GoogleAntiGravity\scripts\publishApprovedArticles.ps1 (画像確認コメントの誤検知防止改修)
+
+■ 詳細内容
+- 4:00のAntiGravity定期自律ジョブが発火。
+- scanPendingTickets.py により Issue #29 の「画像確認OKです」コメントを検知。
+- moveTicketStatus.ps1 を実行し、GitHub Projects #2、GitHub Issue #29、タスクリスト.md をすべて「50.最終チェック」へ前進させ、最終確認依頼コメントを返信。
+- publishApprovedArticles.ps1 において「画像確認OK」が本番公開承認（最終確認OK）として誤検知されるリスクを防止するため、画像確認コメントを除外する安全ガード条件を追加。
+
+■ 実行・検証コマンド
+`
+powershell -ExecutionPolicy Bypass -File "G:\共有ドライブ\ollakunnossaDrive\GoogleAntiGravity\scripts\publishApprovedArticles.ps1" -DryRun
+`
+
+【定時チケット巡回・修正対応完了】
+- Issue #38: アイキャッチ画像配置（portable-steam-sauna-review.jpg）および portable-steam-sauna-review.astro への紐付け完了
+- Issue #36: アイキャッチ画像配置（sauna-rental-subscription.jpg）および sauna-rental-subscription.astro への紐付け完了
+- Issue #37: 東京ガス・リンナイ・ノーリツのリンク切れURL修正完了
+- npm run build による54ページ全件ビルド検証完了（エラーなし）
+- reviewブランチへのコミット・push完了（commit: 0e34eef）
+- Issue #36, #37, #38 への返信コメント投稿完了
+
+【定時チケット巡回（14:00）完了】
+- Open Issues 43件を巡回走査完了
+- 運営者からの新規コメント・指示待ちチケット: 0件
+- 稼働中チケットの待機状況:
+  - Issue #36（40.画像チェック）: アイキャッチ画像配置済み、運営者目視確認待ち
+  - Issue #37（30.記事チェック）: リンク切れURL修正済み、運営者確認待ち
+  - Issue #38（40.画像チェック）: アイキャッチ画像配置済み、運営者目視確認待ち
+- scanPendingTickets.py のエージェント返信キーワードを強化・最新化
+- 全件正常待機中（次回巡回: 20:00）
+
+【定時チケット巡回（20:00）・一括対応完了】
+- Issue #36: IESAUNAリンクをレンタル専用プランURLへ差し替え修正。画像承認に伴い「50.最終チェック」へ移行完了。
+- Issue #37: ノーリツ公式リンクをご指定の公式ミスト浴URLへ差し替え修正完了。
+- Issue #38: 運営者指摘に基づき実機仕様（木の扉・木製ハンドル）でアイキャッチ画像を再生成・配置。article-image-creatorスキルに木製ドア厳守ルールを追加。
+- Issue #39: 記事確認OKを検知し「40.画像チェック」へ移行。新築造作サウナvs後付けサウナ（木製扉）のアイキャッチ画像を生成・配置・紐付け。
+- Issue #40: 記事確認OKを検知し「40.画像チェック」へ移行。氷投入vs家庭用チラーのアイキャッチ画像を生成・配置・紐付け。
+- 全54ページのAstro静的ビルド検証（npm run build）完了（3.73s、エラーなし）。
+- reviewブランチへコミット・push完了（commit: b4ec07a）。
+- Issue #36, #37, #38, #39, #40 全件へ返信コメント投稿完了。
+
+【PC再起動後の定期実行再開およびチケット一括対応完了】
+- schedule ツールにより 4:00, 8:00, 14:00, 20:00 の定期巡回ジョブ（cron: 0 4,8,14,20 * * *, task-616）を再起動・常駐化完了。
+- 巡回走査にて検知された運営者コメントへの自律対応:
+  1. Issue #36: 「最終確認OK」を検知し publishApprovedArticles.ps1 を実行。develop/mainへのマージ＆本番push、sitemap.xml最新化、ステータス「公開済み」移行、Issue #36 クローズ完了。
+  2. Issue #38: 「サウナにドアがない、木の扉にして」の指示に対応。完全に閉まった木製板張りドア（中身非表示）でアイキャッチ画像を再生成・配置。
+  3. Issue #39: 「設計図・右の絵に扉がない、中身見えなくて良いので扉をつけて、スキル化して」の指示に対応。設計図にドア記号、右の絵に完全に閉まった木製ドアを描いたアイキャッチ画像を再生成・配置。article-image-creatorスキル＆ルールにサウナドア完全閉鎖および図面ドア記号の規定をスキル化。
+- 全54ページビルド検証（npm run build）完了（3.64s、エラーなし）。
+- reviewブランチへコミット・push完了（commit: 6df5a46）。
+- Issue #38, #39 への返信コメント投稿完了。
+
+【定時チケット巡回（20:00）完了】
+- Open Issues 43件の全件巡回走査完了
+- 運営者からの新規未対応コメント: 0件（18:37対応分にて全件返信・対応済み）
+- 現在のチケット待機状況:
+  - Issue #37（30.記事チェック）: ノーリツ公式リンク修正後の確認待ち
+  - Issue #38（40.画像チェック）: 完全に閉まった木の扉アイキャッチ画像の目視確認待ち
+  - Issue #39（40.画像チェック）: 設計図ドア記号＆完全に閉まった木の扉アイキャッチ画像の目視確認待ち
+  - Issue #40（40.画像チェック）: 氷投入vsチラー循環冷却アイキャッチ画像の目視確認待ち
+- 全件正常待機中（次回巡回: 翌朝 4:00）
+
+【定時チケット巡回（翌朝 4:00）完了】
+- Open Issues 43件の全件巡回走査完了
+- 運営者からの新規未対応コメント: 0件
+- 現在のチケット待機状況:
+  - Issue #37（30.記事チェック）: ノーリツ公式リンク修正後の確認待ち
+  - Issue #38（40.画像チェック）: 完全に閉まった木の扉アイキャッチ画像の目視確認待ち
+  - Issue #39（40.画像チェック）: 設計図ドア記号＆完全に閉まった木の扉アイキャッチ画像の目視確認待ち
+  - Issue #40（40.画像チェック）: 氷投入vsチラー循環冷却アイキャッチ画像の目視確認待ち
+- 全件正常待機中（次回巡回: 8:00）
+
+【定時チケット巡回（8:00）・全7件一括対応完了】
+- Issue #38, #39, #40: 画像確認OKを検知し、moveTicketStatus.ps1 で「50.最終チェック」へ一括移行完了。
+- Issue #37: 記事確認OKを検知し「40.画像チェック」へ移行。浴室ミストサウナvs独立型木製ドライサウナ（完全に閉まった木の扉）のアイキャッチ画像を生成・配置・紐付け。
+- Issue #41: 指示に基づき第5章の間取り別レイアウト集に、脱衣所完結でない洋室・リビング設置時の床濡れ・滑り防止タオル・マット敷設注意点をハイライトボックスで追記。
+- Issue #42: 指示に基づき生テキスト表示されていた[!CAUTION]箇所を、⚠️注意マーク付きの洗練された立体警告ボックス（引火火災防止）へデザイン修正・マークアップ。
+- Issue #43: 指示に基づき「100%死滅する」を「カビが死滅する温度を大きく超えている」等、安全で客観的な表現へ修正。
+- 全54ページ静的ビルド検証（npm run build）完了（3.21s、エラーなし）。
+- reviewブランチへコミット・push完了（commit: c3e5f49）。
+- Issue #37, #38, #39, #40, #41, #42, #43 全7件へ返信コメント投稿完了。
+
+【定時チケット巡回（14:00）完了】
+- Open Issues 46件の全件巡回走査完了
+- 運営者からの新規未対応コメント: 0件（8:00対応分にて全件返信・対応済み）
+- 現在のチケット待機状況:
+  - Issue #38, #39, #40（50.最終チェック）: 最終目視確認待ち
+  - Issue #37（40.画像チェック）: アイキャッチ画像確認待ち
+  - Issue #41, #42, #43（30.記事チェック）: 記事修正内容の確認待ち
+- 全件正常待機中（次回巡回: 20:00）
+
+【定時チケット巡回（20:00）完了】
+- Open Issues 46件の全件巡回走査完了
+- 運営者からの新規未対応コメント: 0件
+- 現在のチケット待機状況:
+  - Issue #38, #39, #40（50.最終チェック）: 最終目視確認待ち
+  - Issue #37（40.画像チェック）: アイキャッチ画像確認待ち
+  - Issue #41, #42, #43（30.記事チェック）: 記事修正内容の確認待ち
+- 全件正常待機中（次回巡回: 翌朝 4:00）
+
+【定期巡回スキルの体系化および他プロジェクト汎用化完了】
+- 他プロジェクトでも即座に定期実行・チケット巡回ができるよう、共有設定ファイル（config/ticket_patrol_projects.json）を新設。
+- scanPendingTickets.py を更新し、--project、--all、--owner、--repo オプションによる複数プロジェクト・汎用リポジトリ走査に対応。
+- PowerShellラッパースクリプト（scripts/runTicketPatrol.ps1）を新設。
+- ticket-patrol-auto-resolver スキル（SKILL.md）を全面改訂し、クイックスタート手順、他プロジェクト適用ガイド、自律解決ルールを体系化。
+- schedule ツールにより定期巡回ジョブ（cron: 0 4,8,14,20 * * *, task-861）を再登録・常駐化完了。
+
+【担当AIモデル: Gemini 4 Hydrogen (Medium)】
+-----------------------------------------
+■ アップデート: サイトマップXMLから未完成記事21件のURLを削除 (2026年12月9日)
+   作成者: shinji_ikeda
+-----------------------------------------
+■ 変更・追加されたファイル
+- c:\localCode\ReactApp\my_sauna\public\sitemap.xml
+
+■ 詳細内容
+- タスクリスト.md のステータス（30.記事チェック / 40.画像チェック / 50.最終チェック）と照合し、未完成（未承認）の21記事URLを public/sitemap.xml から削除（54 URL -> 33 URL）。
+- 削除対象: second-floor-installation（50.最終チェック）、home-sauna-chiller-water-bath（40.画像チェック）、および記事#32〜50の19記事（30.記事チェック）。
+- npm run build による静的ビルド成功およびXML構文検証を確認。
+
+■ 実行・検証コマンド
+- npm run build (54 page(s) built in 3.60s)
